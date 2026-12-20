@@ -47,7 +47,7 @@ public class FileController {
             Files file = fileService.writeFile(data, folderId, fileName, size, type, isFirstChunk);
             System.out.print(data);
             return ResponseEntity.ok().body(new ResponseFileDto((long) file.getId(), file.getSize(), file.getType(),
-                    file.getName(), file.getFolder().getId()));
+                    file.getName(), file.getFolder().getId(), file.getCurrentBytes()));
 
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Error while trying to write the file: " + e.getMessage());

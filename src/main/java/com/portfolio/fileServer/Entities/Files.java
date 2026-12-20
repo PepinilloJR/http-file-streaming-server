@@ -52,7 +52,7 @@ public class Files {
 
     static public List<ResponseFileDto> convertFilesToDtos(List<Files> files) {
         List<ResponseFileDto> filesDto = files.stream().map((Files file) -> {
-            return new ResponseFileDto(file.getId(), file.getSize(), file.getType(), file.getName(), file.getFolder().getId());
+            return new ResponseFileDto(file.getId(), file.getSize(), file.getType(), file.getName(), file.getFolder().getId(), file.getCurrentBytes());
         }).collect(Collectors.toList());
         return filesDto;
     }
