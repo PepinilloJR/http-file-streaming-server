@@ -21,8 +21,6 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/folders")
-@CrossOrigin(origins = "${fileServer.cors}")
-
 @RequiredArgsConstructor
 
 public class FolderController {

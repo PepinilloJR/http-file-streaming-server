@@ -19,7 +19,7 @@ import java.util.function.Function;
 @Component
 public class JwtService {
     @Value("${fileServer.jwtSecret}")
-    static String SECRET;
+    private String SECRET;
 
     public String generateToken(String name) {
         Map<String, Object> claims = new HashMap<>();
@@ -52,11 +52,18 @@ public class JwtService {
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
+        if (claims != null) {
+            return claimsResolver.apply(claims);
+        }
+        return null;
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser().verifyWith(getSignKey()).build().parseSignedClaims(token).getPayload();
+        if (looksLikeCompactJwt(token)) {
+            return Jwts.parser().verifyWith(getSignKey()).build().parseSignedClaims(token).getPayload();
+        } else {
+            return null;
+        }
     }
 
     private Boolean isTokenExpired(String token) {
@@ -66,5 +73,14 @@ public class JwtService {
     public Boolean validateToken(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    }
+
+    private boolean looksLikeCompactJwt(String token) {
+        // JWS compacto = header.payload.signature (exactamente 2 puntos)
+        int firstDot = token.indexOf('.');
+        if (firstDot <= 0) return false;
+        int secondDot = token.indexOf('.', firstDot + 1);
+        if (secondDot <= firstDot + 1) return false;
+        return token.indexOf('.', secondDot + 1) == -1;
     }
 }

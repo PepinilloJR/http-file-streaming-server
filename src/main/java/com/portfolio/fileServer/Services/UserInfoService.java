@@ -3,8 +3,7 @@ package com.portfolio.fileServer.Services;
 import com.portfolio.fileServer.Components.UserInfoDetails;
 import com.portfolio.fileServer.Entities.UserInfo;
 import com.portfolio.fileServer.Repository.UserInfoRepository;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
+
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -13,12 +12,15 @@ import org.springframework.stereotype.Service;
 
 
 @Service
-@AllArgsConstructor
-@NoArgsConstructor
 public class UserInfoService implements UserDetailsService {
 
     private UserInfoRepository repository;
     private PasswordEncoder encoder;
+
+    public UserInfoService(UserInfoRepository repository, PasswordEncoder encoder) {
+        this.repository = repository;
+        this.encoder = encoder;
+    }
 
     @Override
     public UserDetails loadUserByUsername(String username) throws
