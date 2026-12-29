@@ -47,7 +47,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.spa()
                 )
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers("/auth/generateToken, /auth/csrf").permitAll()
+                        auth.requestMatchers("/auth/generateToken","/auth/csrf").permitAll()
                                 .requestMatchers("/folders/**", "/files/**").hasAuthority("ROLE_USER")
                                 .anyRequest().authenticated()
                 )

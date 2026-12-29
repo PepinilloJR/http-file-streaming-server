@@ -1,13 +1,19 @@
 package com.portfolio.fileServer.Controllers;
 
 import com.portfolio.fileServer.Entities.AuthRequest;
+import com.portfolio.fileServer.Entities.RefreshToken;
 import com.portfolio.fileServer.Entities.UserInfo;
+import com.portfolio.fileServer.Repository.RefreshTokenRepository;
 import com.portfolio.fileServer.Services.JwtService;
+import com.portfolio.fileServer.Services.RefreshTokenService;
 import com.portfolio.fileServer.Services.UserInfoService;
 import com.portfolio.fileServer.dto.RequestNewUser;
+import com.portfolio.fileServer.dto.RequestRefTokenAuthDto;
 import com.portfolio.fileServer.dto.RequestTokenAuthDto;
+import com.portfolio.fileServer.dto.ResponseRefTokenAuthDto;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +30,13 @@ import java.time.Duration;
 
 public class UserController {
 
+    @Value("${security.expiration}")
+    private Long tokenDuration;
     private  UserInfoService service;
     private  JwtService jwtService;
+    private RefreshTokenService refreshTokenService;
     private  AuthenticationManager authenticationManager;
+    private RefreshTokenRepository refreshTokenRepository;
 
     @Autowired
     public UserController(UserInfoService service, JwtService jwtService, AuthenticationManager authenticationManager) {
@@ -42,23 +52,9 @@ public class UserController {
         return ResponseEntity.status(200).body(result);
     }
 
-    /*
-    @PostMapping("/generateToken")
-    public RequestTokenAuthDto aunthenticateAndGetToken(@RequestBody AuthRequest authRequest) {
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                authRequest.getUsername(), authRequest.getPassword()
-        ));
-
-        if (authentication.isAuthenticated()) {
-            return new RequestTokenAuthDto(jwtService.generateToken(authRequest.getUsername()));
-        } else {
-            throw new UsernameNotFoundException("Invalid user request!");
-        }
-
-    }*/
 
     @PostMapping("/generateToken")
-    public RequestTokenAuthDto aunthenticateAndGetToken(
+    public ResponseEntity<?> aunthenticateAndGetToken(
             @RequestBody AuthRequest authRequest,
             HttpServletResponse response
     ) {
@@ -73,21 +69,67 @@ public class UserController {
 
             String token = jwtService.generateToken(authRequest.getUsername());
 
-            ResponseCookie cookie = ResponseCookie.from("authToken", token)
+            // try finding the refresh token
+            // after a login the last refresh token is invalid
+            refreshTokenService.deleteExistingRefreshToken(authRequest.getUsername());
+            RefreshToken refreshToken = refreshTokenService.createRefreshToken(authRequest.getUsername());
+
+
+            ResponseCookie cookieAuth = ResponseCookie.from("authToken", token)
                     .httpOnly(true)
                     .secure(false) // Cambiar a true en producción con HTTPS
                     .path("/")
-                    .maxAge(Duration.ofMinutes(30))
+                    .maxAge(Duration.ofMinutes(tokenDuration))
                     .sameSite("Lax")
                     .build();
 
-            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            ResponseCookie cookieRefresh = ResponseCookie.from("refreshToken", refreshToken.getToken())
+                    .httpOnly(true)
+                    .secure(false) // Cambiar a true en producción con HTTPS
+                    .path("/")
+                    .sameSite("Lax")
+                    .build();
 
-            return new RequestTokenAuthDto(token);
+            response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth.toString());
 
+            return ResponseEntity.status(200).body(new RequestTokenAuthDto(token, refreshToken.getToken()));
         } else {
-            throw new UsernameNotFoundException("Invalid user request!");
+            //throw new UsernameNotFoundException("Invalid user request!");
+            return (ResponseEntity.status(404).body("Invalid refresh token."));
+
         }
+    }
+
+    @PostMapping("/refreshToken")
+    public ResponseEntity<?> refreshToken(
+            @RequestBody RequestRefTokenAuthDto request,
+            HttpServletResponse response
+    ) {
+
+        return refreshTokenRepository.findByToken(request.token()).map(token ->  {
+            if (refreshTokenService.isTokenExpired(token)) {
+                refreshTokenService.deleteExistingRefreshToken(token.getUserInfo().getName());
+                return ResponseEntity.badRequest().body("Refresh token expired, log in again.");
+            }
+
+            String newJwt = jwtService.generateToken(token.getUserInfo().getName());
+
+            ResponseCookie cookieAuth = ResponseCookie.from("authToken", newJwt)
+                    .httpOnly(true)
+                    .secure(false) // Cambiar a true en producción con HTTPS
+                    .path("/")
+                    .maxAge(Duration.ofMinutes(tokenDuration))
+                    .sameSite("Lax")
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth.toString());
+
+
+            ResponseRefTokenAuthDto responseDto = new ResponseRefTokenAuthDto(newJwt);
+            return ResponseEntity.ok().body(responseDto);
+        })
+                .orElse(ResponseEntity.status(401).body("Invalid refresh token."));
+
+
     }
 
 }
