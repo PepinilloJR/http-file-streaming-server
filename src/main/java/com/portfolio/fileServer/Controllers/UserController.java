@@ -39,11 +39,13 @@ public class UserController {
     private RefreshTokenRepository refreshTokenRepository;
 
     @Autowired
-    public UserController(UserInfoService service, JwtService jwtService, AuthenticationManager authenticationManager) {
+    public UserController(UserInfoService service, JwtService jwtService, AuthenticationManager authenticationManager,
+                          RefreshTokenService refreshTokenService, RefreshTokenRepository refreshTokenRepository) {
         this.service = service;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
-
+        this.refreshTokenService = refreshTokenService;
+        this.refreshTokenRepository =refreshTokenRepository;
     }
 
     @PostMapping("/addNewUser")
