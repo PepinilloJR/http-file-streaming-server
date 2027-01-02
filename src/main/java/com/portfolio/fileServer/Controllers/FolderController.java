@@ -2,16 +2,9 @@ package com.portfolio.fileServer.Controllers;
 
 import java.util.List;
 
+import com.portfolio.fileServer.dto.ResponseDelFolderDto;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.*;
 import com.portfolio.fileServer.Entities.Folders;
 import com.portfolio.fileServer.Services.FolderService;
 import com.portfolio.fileServer.dto.RequestFolderDtoCreate;
@@ -38,6 +31,19 @@ public class FolderController {
 
         }
 
+    }
+
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<?> deleteFolderById (@PathVariable Long id) {
+        try {
+            boolean result = folderService.deleteFolderById(id);
+
+            if (!result) {throw new RuntimeException("The server failed to remove the folder");}
+
+            return ResponseEntity.ok().body(new ResponseDelFolderDto(id));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("The folder could not be deleted, try removing manually its content");
+        }
     }
 
     @GetMapping("/father/{id}")

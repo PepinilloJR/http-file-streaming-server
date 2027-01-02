@@ -5,17 +5,11 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import com.portfolio.fileServer.dto.ResponseDelFileDto;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import com.portfolio.fileServer.Entities.Files;
@@ -97,6 +91,20 @@ public class FileController {
             System.out.println(e.getMessage());
             return null;
         }
+
+    }
+
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<?> deleteFile(@PathVariable Long id) {
+        try {
+            Files file = fileService.getFilesById(id);
+            fileService.deleteFile(file);
+
+            return ResponseEntity.ok().body(new ResponseDelFileDto(file.getId()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("Error while trying to delete the file.");
+        }
+
 
     }
 }
